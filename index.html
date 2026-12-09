@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Same Fokker–Planck, Different Paths</title>
+  <meta name="description" content="Interactive visualization of diffusion samplers (PF-ODE, DDIM, DDPM, reverse SDE) that move particles very differently but share every marginal p_t, and of how DDPM, NCSN and flow matching relate.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 26 C8 26 10 6 16 6 S24 26 30 26' fill='none' stroke='%232a78d6' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Same Fokker–Planck, <span class="nowrap">Different Paths</span></h1>
+      <p class="lede">
+        PF-ODE, DDIM, DDPM and the reverse-time SDE move particles in very different ways, yet they share
+        the same density <span data-tex="p_t"></span> at <em>every</em> time <span data-tex="t"></span>.
+        Pick a scene to see the one equation behind this and the distribution it fixes at every time,
+        what is different, how DDPM, NCSN and flow matching fit together, and what breaks it.
+      </p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn ghost" href="./theory.html" title="The theory behind this page, on its own page">Why it works</a>
+      <button class="btn ghost" id="btn-share" title="Copy a link to this exact configuration">Copy link</button>
+      <button class="btn ghost icon" id="btn-theme" title="Theme: space / light" aria-label="Toggle color theme">◐</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="scenes" id="scenes" aria-label="Scenes"></aside>
+
+  <section class="card chapter-card" id="chapter-card">
+    <div class="ch-head">
+      <p class="ch-kicker" id="ch-kicker"></p>
+    </div>
+    <h2 class="ch-title" id="ch-title"></h2>
+    <div class="eq-rows" id="eq-rows">
+      <div class="eq-row"><p class="eq-lab"><b>Particles</b><span>each sampler</span></p><div class="eq" id="eq-family" aria-label="The marginal-preserving family of samplers"></div></div>
+      <div class="eq-row" id="eq-fp-row"><p class="eq-lab"><b>Density</b><span>Fokker–Planck</span><span id="eq-fp-time"></span></p><div class="eq eq-fp" id="eq-fp" aria-label="The Fokker–Planck equation of the family at the exact p_t: the same for every lambda"></div></div>
+    </div>
+    <p class="broken-note" id="broken-note" hidden></p>
+    <div class="eq-live" id="eq-live" hidden></div>
+    <p class="ch-body" id="ch-body"></p>
+    <ol class="ch-look" id="ch-look"></ol>
+    <div class="ch-quiz" id="ch-quiz" hidden></div>
+    <p class="ch-note" id="ch-note" hidden></p>
+    <p class="ch-hint" id="ch-hint"></p>
+  </section>
+
+  <section class="ctl-bar" aria-label="Shared settings">
+    <section class="panel" data-panel="data">
+      <div class="panel-head">
+        <h2>Data <span data-tex="p_0"></span></h2>
+        <div class="seg" id="seg-dim" role="group" aria-label="Dimension"><button data-v="1">1D</button><button data-v="2">2D</button></div>
+      </div>
+      <div class="data-grid">
+        <div class="presets" id="presets" role="radiogroup" aria-label="Data preset"></div>
+        <div class="data-edit">
+          <canvas id="cv-editor" class="cv editor"></canvas>
+          <div class="btn-row">
+            <button class="btn small" id="btn-add" title="Add a mode">+ Add</button>
+            <button class="btn small" id="btn-del" title="Remove the selected mode">− Remove</button>
+          </div>
+          <p class="hint" id="editor-hint"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel panel-proc" aria-label="Noise path, direction and particles">
+      <div class="subpanel" data-panel="sched">
+        <div class="panel-head">
+          <h2>Noise path</h2>
+          <div class="seg" id="seg-sched" role="group" aria-label="Schedule"><button data-v="VP">VP</button><button data-v="VE">VE</button><button data-v="FM">Linear</button></div>
+        </div>
+        <div id="sched-vp">
+          <label class="ctl"><span>β<sub>min</sub></span><input type="range" id="in-bmin" min="0.01" max="1" step="0.01"><output></output></label>
+          <label class="ctl"><span>β<sub>max</sub></span><input type="range" id="in-bmax" min="2" max="40" step="0.5"><output></output></label>
+        </div>
+        <div id="sched-ve">
+          <label class="ctl"><span>σ<sub>min</sub></span><input type="range" id="in-smin" min="0.002" max="0.1" step="0.002"><output></output></label>
+          <label class="ctl"><span>σ<sub>max</sub></span><input type="range" id="in-smax" min="1" max="100" step="0.5"><output></output></label>
+        </div>
+        <p class="hint" id="sched-fm">Flow matching’s straight line <span data-tex="x_t = (1-s)\,x_0 + s\,\varepsilon"></span>, <span data-tex="s = 0.99\,t"></span> (the SDE coefficients blow up at <span data-tex="s = 1"></span>).</p>
+        <div class="tex-line" id="sched-tex"></div>
+      </div>
+      <div class="subpanel" data-panel="dir">
+        <div class="seg wide" id="seg-dir" role="group" aria-label="Direction">
+          <button data-v="reverse">Sampling&nbsp;T&nbsp;→&nbsp;0</button><button data-v="forward">Noising&nbsp;0&nbsp;→&nbsp;T</button>
+        </div>
+      </div>
+      <div class="subpanel sub-row" data-panel="n">
+        <label class="ctl"><span>N</span>
+          <select id="sel-N" aria-label="Number of particles"><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option><option value="40000">40,000</option></select>
+        </label>
+        <button class="btn small" id="btn-noise">New noise draw</button><span class="hint" id="seed-out"></span>
+      </div>
+    </section>
+
+    <section class="panel panel-break" data-panel="break">
+      <div class="panel-head"><h2>Break it</h2></div>
+      <label class="check"><input type="checkbox" id="chk-drop"><span>Drop the correction drift <span data-tex="\tfrac{\lambda^2}{2}g^2\nabla\log p_t"></span></span></label>
+      <label class="check"><input type="checkbox" id="chk-score"><span>Perturb the score</span></label>
+      <div class="sub" id="score-opts">
+        <label class="ctl"><span>type</span><select id="sel-err-kind"><option value="field">smooth error field</option><option value="scale">scale by (1 + δ)</option></select></label>
+        <label class="ctl"><span>δ</span><input type="range" id="in-err-delta" min="-1" max="1.5" step="0.05"><output></output></label>
+        <label class="ctl"><span>when</span><select id="sel-err-window"><option value="all">all t</option><option value="early">only t &gt; T/2</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="chk-prior"><span>Wrong initial spread at <span data-tex="t=T"></span></span></label>
+      <div class="sub" id="prior-opts">
+        <label class="ctl"><span>scale</span><input type="range" id="in-prior" min="0.5" max="2.5" step="0.05"><output></output></label>
+      </div>
+    </section>
+  </section>
+
+  <main class="main">
+    <section class="card timebar">
+      <button class="btn play" id="btn-play" aria-label="Play">▶</button>
+      <div class="tb-slider">
+        <input type="range" id="in-progress" min="0" max="1000" step="1" aria-label="Time">
+        <div class="tb-ends"><span id="tb-left">t = T</span><span id="tb-right">t = 0</span></div>
+      </div>
+      <output class="tb-t" id="out-t">t = 0.000</output>
+      <select id="sel-speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </section>
+
+    <div class="lanes-bar">
+      <div class="seg-row">
+        <div class="seg" id="seg-clock" data-part="clock" role="group" aria-label="Line the lanes up by"><button data-v="t">Same t</button><button data-v="noise">Same noise level σ/α</button></div>
+        <div class="seg" id="seg-view" data-part="views" role="group" aria-label="Lane view"><button data-v="particles">Particles</button><button data-v="paths">Paths over time</button></div>
+        <button type="button" class="btn small" id="btn-add-lane" title="Add another sampler (up to 6); × in a card removes it">+ Add sampler</button>
+      </div>
+      <p class="lanes-key" id="lanes-key"></p>
+      <p class="lanes-agree" id="lanes-agree" hidden></p>
+    </div>
+    <section class="lanes" id="lanes"></section>
+
+    <section class="grid2" id="grid-dist">
+      <article class="card" data-part="hist">
+        <header class="card-head">
+          <h3 id="hist-title">Histograms at time t vs. exact p_t</h3>
+          <p class="card-sub">Colored outlines: each sampler’s particles. Gray fill with dashed outline: closed-form <span data-tex="p_t"></span>.</p>
+          <div class="legend-row lanes-legend"></div>
+        </header>
+        <canvas class="cv cv-wide" id="cv-hist"></canvas>
+      </article>
+      <article class="card" data-part="err">
+        <header class="card-head">
+          <h3 id="err-title">Distance to the exact marginal</h3>
+          <p class="card-sub" id="err-sub"></p>
+          <div class="legend-row lanes-legend"></div>
+        </header>
+        <canvas class="cv cv-wide" id="cv-err"></canvas>
+      </article>
+    </section>
+
+    <section class="card tabs" id="tabs">
+      <div class="tablist" role="tablist">
+        <button role="tab" data-tab="coupling">Coupling</button>
+        <button role="tab" data-tab="steps">Step size</button>
+      </div>
+
+      <div class="tabpanel" id="tab-coupling" role="tabpanel">
+        <p class="tab-intro">
+          Same marginals, different <strong>joint laws</strong>. Pick a time <span data-tex="t_0"></span> and a point
+          <span data-tex="x_{t_0}"></span>, then let every sampler finish the path many times with fresh noise.
+          The PF-ODE always lands on the same <span data-tex="x_0"></span>. Anderson’s reverse SDE (<span data-tex="\lambda=1"></span>) is the exact
+          time-reversal of the forward process, so it reproduces the true posterior <span data-tex="p(x_0\mid x_{t_0})"></span>.
+          Other <span data-tex="\lambda"></span> give other couplings, even though every one-time marginal agrees.
+        </p>
+        <div class="row-ctl">
+          <label class="ctl inline"><span data-tex="t_0"></span><input type="range" id="coupling-t0" min="5" max="100" step="1"><output id="coupling-t0-out"></output></label>
+          <button class="btn small" id="coupling-resample">Resample</button>
+          <span class="hint" id="coupling-status"></span>
+        </div>
+        <div class="grid3">
+          <figure><figcaption>1 · Choose <span data-tex="x_{t_0}"></span> on <span data-tex="p_{t_0}"></span></figcaption><canvas class="cv cv-third" id="cv-pick"></canvas></figure>
+          <figure><figcaption>2 · Where that <span data-tex="x_{t_0}"></span> ends up, vs. the exact posterior <span data-tex="p(x_0\mid x_{t_0})"></span> (dashed)</figcaption><canvas class="cv cv-third" id="cv-cond"></canvas></figure>
+          <figure><figcaption>3 · Joint law of <span data-tex="(x_{t_0}, x_0)"></span> over the exact one</figcaption><canvas class="cv cv-third" id="cv-joint"></canvas></figure>
+        </div>
+      </div>
+
+      <div class="tabpanel" id="tab-steps" role="tabpanel" hidden>
+        <p class="tab-intro">
+          The equality of marginals is a statement about <em>continuous</em> time. Discretizing it introduces an error that
+          depends on <span data-tex="\lambda"></span>, the solver and the step size. Each lane is rerun with
+          4 to 1024 steps; the final distance to the exact target is plotted on log–log axes. Lines flatten at the
+          Monte-Carlo noise floor, where the sampler can no longer be told apart from exact sampling at this <span data-tex="N"></span>.
+        </p>
+        <div class="row-ctl"><button class="btn" id="run-steps">Run step sweep</button><span class="hint" id="steps-status"></span><span class="stale" id="steps-stale" hidden>settings changed, rerun to update</span></div>
+        <div class="legend-row" id="steps-legend"></div>
+        <canvas class="cv cv-wide" id="cv-steps"></canvas>
+      </div>
+    </section>
+
+    <nav class="ch-foot" id="ch-foot" aria-label="Previous and next scene">
+      <button class="btn" id="ch-prev-b"></button>
+      <button class="btn" id="ch-next-b"></button>
+    </nav>
+  </main>
+</div>
+
+<footer class="footer">
+  <p>
+    Topics in System Software (Mathematical Principles of Diffusion Models), Fall 2026 · Dongwook Kim ·
+    <a href="https://github.com/willcob/diffusion-fp-viz" id="repo-link">Source on GitHub</a>
+  </p>
+  <p class="muted">Everything runs in your browser: closed-form scores, Web Workers, no installation.</p>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+
+<div class="load-error" id="load-error" role="alert" hidden></div>
+<script>
+  // If the module app never started (most often: index.html opened as a file:// URL), say so on screen.
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (window.fpviz) return;
+      var box = document.getElementById('load-error');
+      box.innerHTML = location.protocol === 'file:'
+        ? '<strong>The interactive part could not start.</strong> Browsers block JavaScript modules and Web Workers on pages opened directly from disk (<code>file://</code>). ' +
+          'Serve the folder instead: run <code>python3 -m http.server 8000</code> inside <code>diffusion-fp-viz/</code> and open <code>http://localhost:8000/</code>. ' +
+          'The GitHub Pages version works without this step.'
+        : '<strong>The interactive part could not start.</strong> Open the browser console (F12) to see the error, and make sure the <code>js/</code> folder was uploaded together with <code>index.html</code>.';
+      box.hidden = false;
+    }, 400);
+  });
+</script>
+</body>
+</html>

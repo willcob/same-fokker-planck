@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why it works · Same Fokker–Planck, Different Paths</title>
+  <meta name="description" content="Why PF-ODE, DDIM, DDPM and the reverse-time SDE share every marginal p_t: the Fokker–Planck equation, the λ-family, noise paths, and what is not fixed.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 26 C8 26 10 6 16 6 S24 26 30 26' fill='none' stroke='%232a78d6' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./css/style.css">
+  <script>
+    // same theme as the visualization (space by default, light if chosen there)
+    try { if (localStorage.getItem('fpviz-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+  </script>
+  <script type="module">
+    import { renderStatic, katexReady } from './js/ui/equations.js';
+    katexReady().then(() => renderStatic());
+  </script>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>Why it works</h1>
+      <p class="lede">The theory behind <a href="./index.html">Same Fokker–Planck, Different Paths</a>: why the samplers share every marginal, how the noise paths relate, and what the equation does not fix.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn ghost" href="./index.html">← Back to the visualization</a>
+    </div>
+  </div>
+</header>
+
+<main class="theory-page">
+  <article class="card prose">
+    <h3>1 · Marginals are fixed by the Fokker–Planck equation</h3>
+    <p>The forward SDE <span data-tex="\mathrm{d}x = f(x,t)\,\mathrm{d}t + g(t)\,\mathrm{d}w"></span> moves probability mass according to</p>
+    <div data-tex="\partial_t p_t = -\nabla\cdot\big(f\,p_t\big) + \tfrac12\, g(t)^2\, \Delta p_t ." data-display></div>
+    <p>Any process whose densities solve this PDE from the same initial condition has the same marginals <span data-tex="p_t"></span> at every <span data-tex="t"></span>, whatever its individual paths look like.</p>
+
+    <h3>2 · One identity, a whole family of samplers</h3>
+    <p>Because <span data-tex="\nabla\cdot\big(p\,\nabla\log p\big) = \nabla\cdot\nabla p = \Delta p"></span>, diffusion can be traded for drift. Run backwards (<span data-tex="\tau = T - t"></span>), the family</p>
+    <div data-tex="\mathrm{d}x = \Big[f(x,t) - \tfrac{1+\lambda^2}{2}\,g(t)^2\,\nabla_x\log p_t(x)\Big]\mathrm{d}t + \lambda\, g(t)\,\mathrm{d}\bar w" data-display></div>
+    <p>has the Fokker–Planck equation</p>
+    <div data-tex="\partial_\tau p = \nabla\cdot\Big(\big[f - \tfrac{1+\lambda^2}{2}g^2\nabla\log p\big]p\Big) + \tfrac{\lambda^2}{2}g^2\Delta p = \nabla\cdot(f\,p) - \tfrac12 g^2\Delta p ," data-display></div>
+    <p>which is the forward equation run backwards, for <em>every</em> <span data-tex="\lambda \ge 0"></span>. The extra diffusion <span data-tex="\tfrac{\lambda^2}{2}g^2\Delta p"></span> is cancelled exactly by the extra drift <span data-tex="\tfrac{\lambda^2}{2}g^2\nabla\log p"></span>. Equivalently, the family is the PF-ODE plus Langevin dynamics of strength <span data-tex="\tfrac{\lambda^2}{2}g^2"></span>, and Langevin dynamics leaves <span data-tex="p_t"></span> invariant.</p>
+    <p>The “Same marginals” scenes draw this as a probability flux. In 1D the equation is <span data-tex="\partial_\tau p = -\partial_x J"></span>, and <span data-tex="J"></span> splits into a part carried by the drift, <span data-tex="\big(-f + \tfrac{1+\lambda^2}{2}g^2\partial_x\log p\big)p"></span>, and a part carried by the noise, <span data-tex="-\tfrac{\lambda^2}{2}g^2\partial_x p"></span>. Each part depends on <span data-tex="\lambda"></span>; their sum <span data-tex="-f\,p + \tfrac12 g^2\partial_x p"></span> does not. The net number of particles crossing a point is <span data-tex="N\!\int J\,\mathrm{d}\tau"></span>, the same for every <span data-tex="\lambda"></span>, while the gross number of crossings depends on the paths (and is infinite for a Brownian path in continuous time). The forward-time family <span data-tex="\mathrm{d}x = [f - \tfrac{1-\lambda^2}{2}g^2\nabla\log p_t]\mathrm{d}t + \lambda g\,\mathrm{d}w"></span> works the same way.</p>
+
+    <h3>3 · Familiar members</h3>
+    <table class="members">
+      <tbody>
+        <tr><td data-tex="\lambda = 0"></td><td>Probability-flow ODE. DDIM with <span data-tex="\eta = 0"></span> in discrete time; also the flow-matching ODE for the same Gaussian path <span data-tex="(\alpha_t, \sigma_t)"></span>.</td></tr>
+        <tr><td data-tex="\lambda = 1"></td><td>Anderson’s reverse-time SDE. DDPM ancestral sampling in discrete time.</td></tr>
+        <tr><td data-tex="\lambda > 1"></td><td>Extra “churn”, as in the stochastic sampler of EDM.</td></tr>
+      </tbody>
+    </table>
+    <p>In discrete time, the DDIM-η update with <span data-tex="\hat x_0 = (x_t + \sigma_t^2\nabla\log p_t)/\alpha_t"></span> and <span data-tex="\hat\varepsilon = -\sigma_t\nabla\log p_t"></span> is</p>
+    <div data-tex="x_s = \alpha_s\hat x_0 + \sqrt{\sigma_s^2 - c^2}\;\hat\varepsilon + c\,z, \qquad c^2 = \eta^2\sigma_s^2\Big(1 - \frac{\alpha_t^2\sigma_s^2}{\alpha_s^2\sigma_t^2}\Big)." data-display></div>
+    <p>It keeps <span data-tex="q(x_t\mid x_0)"></span> for every <span data-tex="\eta"></span>; as the step size goes to zero it becomes the continuous family with <span data-tex="\lambda = \eta"></span>. The <em>exact transitions</em> sampler replaces <span data-tex="\hat x_0"></span> by an exact draw from <span data-tex="p(x_0\mid x_t)"></span>, which makes every step exact at any step size.</p>
+
+    <h3>4 · DDPM, NCSN and flow matching: different paths, one ODE</h3>
+    <p>The three model families differ first in the forward path <span data-tex="x_t = \alpha_t x_0 + \sigma_t\varepsilon"></span>:</p>
+    <table class="members">
+      <tbody>
+        <tr><td>VP (DDPM)</td><td><span data-tex="\alpha_t^2 + \sigma_t^2 = 1"></span>, <span data-tex="\beta(t)"></span> linear. DDPM’s discrete chain is this path with 1000 steps.</td></tr>
+        <tr><td>VE (NCSN)</td><td><span data-tex="\alpha_t = 1"></span>, <span data-tex="\sigma(t) = \sigma_{\min}(\sigma_{\max}/\sigma_{\min})^t"></span>: NCSN’s geometric noise levels.</td></tr>
+        <tr><td>Linear (FM)</td><td><span data-tex="\alpha_t = 1 - t,\ \sigma_t = t"></span>: the straight path of flow matching and rectified flow.</td></tr>
+      </tbody>
+    </table>
+    <p>Each is a linear SDE with <span data-tex="f = \tfrac{\mathrm{d}\log\alpha_t}{\mathrm{d}t}\,x"></span> and <span data-tex="g^2 = \tfrac{\mathrm{d}\sigma_t^2}{\mathrm{d}t} - 2\tfrac{\mathrm{d}\log\alpha_t}{\mathrm{d}t}\sigma_t^2"></span>, so each has its own Fokker–Planck equation and its own <span data-tex="p_t"></span>. With <span data-tex="\tilde x = x_t/\alpha_t"></span> and <span data-tex="\tilde\sigma = \sigma_t/\alpha_t"></span>, every path becomes <span data-tex="\tilde x = x_0 + \tilde\sigma\varepsilon"></span>, the VE process in the variable <span data-tex="\tilde\sigma"></span>. The path only decides how fast <span data-tex="\tilde\sigma"></span> moves with <span data-tex="t"></span> and the scale <span data-tex="\alpha_t"></span>. In these variables the PF-ODE of every path is</p>
+    <div data-tex="\frac{\mathrm{d}\tilde x}{\mathrm{d}\tilde\sigma} = -\tilde\sigma\,\nabla_{\tilde x}\log \tilde p_{\tilde\sigma}(\tilde x) = \frac{\tilde x - \mathbb{E}[x_0 \mid \tilde x]}{\tilde\sigma}," data-display></div>
+    <p>so the three PF-ODEs map the same <span data-tex="\tilde x"></span> at the same <span data-tex="\tilde\sigma"></span> to the same <span data-tex="x_0"></span>. DDIM is the Euler method for this ODE, and on the linear path the flow-matching Euler step <span data-tex="x_s = x_t + (s-t)\,\hat v"></span> with <span data-tex="\hat v = \hat\varepsilon - \hat x_0"></span> is exactly the DDIM step. In the “DDPM · NCSN · FM” scenes all lanes start at the same <span data-tex="\tilde\sigma"></span> (the lowest end level among them) from the same draw of <span data-tex="\tilde x"></span>.</p>
+    <p>The samplers the three papers introduced are different again. DDPM ancestral sampling is DDIM with <span data-tex="\eta = 1"></span>, the discrete <span data-tex="\lambda = 1"></span> member on the VP path. Flow matching integrates the ODE (<span data-tex="\lambda = 0"></span>) on the linear path. NCSN’s annealed Langevin dynamics is not a time discretization of a reverse-time equation at all: for noise levels <span data-tex="\sigma_1 > \dots > \sigma_L"></span> it runs <span data-tex="K"></span> steps of</p>
+    <div data-tex="x \leftarrow x + \tfrac{h_i}{2}\nabla\log p_{\sigma_i}(x) + \sqrt{h_i}\,z, \qquad h_i = \epsilon\,\sigma_i^2," data-display></div>
+    <p>which leaves <span data-tex="p_{\sigma_i}"></span> invariant only as <span data-tex="h_i \to 0"></span>, and reaches it only after enough steps. Between levels the cloud lags behind; at the end a little noise of the last levels remains. (The VE reverse SDE of score-based models is the <span data-tex="\lambda = 1"></span> member on the VE path.)</p>
+
+    <h3>5 · What is <em>not</em> fixed</h3>
+    <p>Everything beyond one-time marginals: the paths, the joint law of <span data-tex="(x_s, x_t)"></span>, the coupling <span data-tex="p(x_0\mid x_T)"></span>, and how errors behave. Larger <span data-tex="\lambda"></span> means a stiffer drift, so it needs smaller steps. It also means a stronger Langevin component, which pulls the cloud back toward <span data-tex="p_t"></span> and so forgets earlier errors faster.</p>
+    <p>Strictly, the cancellation in section 2 uses <span data-tex="\nabla p_t = p_t\nabla\log p_t"></span> for the true <span data-tex="p_t"></span>. Applied to another density <span data-tex="q"></span>, the <span data-tex="\lambda"></span>-family’s Fokker–Planck operator differs from the PF-ODE’s by <span data-tex="\tfrac{\lambda^2}{2}g^2\,\nabla\cdot\big(q\,\nabla\log(q/p_t)\big)"></span>, a Langevin flux toward <span data-tex="p_t"></span> that vanishes only at <span data-tex="q = p_t"></span>. So all members share the solution <span data-tex="p_t"></span>, and off it they differ exactly by how hard they pull back.</p>
+
+    <h3>6 · Toy model with exact everything</h3>
+    <p>With Gaussian-mixture data <span data-tex="p_0 = \sum_k \pi_k\,\mathcal N(\mu_k, \Sigma_k)"></span> and <span data-tex="x_t = \alpha_t x_0 + \sigma_t\varepsilon"></span>,</p>
+    <div data-tex="p_t = \sum_k \pi_k\, \mathcal N\big(\alpha_t\mu_k,\; \alpha_t^2\Sigma_k + \sigma_t^2 I\big)," data-display></div>
+    <p>so the score, the posterior <span data-tex="p(x_0\mid x_t)"></span> and the CDF of every 1D projection are exact. No network is trained, and every sampler is checked against ground truth. VP: <span data-tex="f = -\tfrac12\beta(t)x,\ g = \sqrt{\beta(t)}"></span> with <span data-tex="\beta"></span> linear in <span data-tex="t"></span>. VE: <span data-tex="f = 0"></span>, <span data-tex="\sigma(t) = \sigma_{\min}(\sigma_{\max}/\sigma_{\min})^t"></span>, <span data-tex="g^2 = \mathrm{d}\sigma^2/\mathrm{d}t"></span>. Linear: <span data-tex="\alpha_t = 1 - s,\ \sigma_t = s"></span> with <span data-tex="s = 0.99\,t"></span>.</p>
+
+    <h3>7 · Reading the distance plots</h3>
+    <p>1D: total variation on 100 bins, <span data-tex="\mathrm{TV} = \tfrac12\sum_b |n_b/N - P_b|"></span>, with <span data-tex="P_b"></span> exact. 2D: sliced Wasserstein-1 over 12 directions, using the exact CDF of each projection. The shaded <em>noise floor</em> is the value expected from <span data-tex="N"></span> exact samples, <span data-tex="\sum_b \sqrt{P_b(1-P_b)/(2\pi N)}"></span> for TV. A sampler at the floor cannot be told apart from exact sampling at this <span data-tex="N"></span>.</p>
+
+    <h3>References</h3>
+    <ol class="refs">
+      <li>B. D. O. Anderson. Reverse-time diffusion equation models. <em>Stoch. Proc. Appl.</em>, 1982.</li>
+      <li>Y. Song et al. Score-based generative modeling through stochastic differential equations. ICLR 2021.</li>
+      <li>J. Song, C. Meng, S. Ermon. Denoising diffusion implicit models. ICLR 2021.</li>
+      <li>T. Karras et al. Elucidating the design space of diffusion-based generative models. NeurIPS 2022.</li>
+      <li>Y. Lipman et al. Flow matching for generative modeling. ICLR 2023.</li>
+      <li>Y. Song, S. Ermon. Generative modeling by estimating gradients of the data distribution. NeurIPS 2019.</li>
+      <li>J. Ho, A. Jain, P. Abbeel. Denoising diffusion probabilistic models. NeurIPS 2020.</li>
+      <li>D. P. Kingma, T. Salimans, B. Poole, J. Ho. Variational diffusion models. NeurIPS 2021.</li>
+      <li>X. Liu, C. Gong, Q. Liu. Flow straight and fast: learning to generate and transfer data with rectified flow. ICLR 2023.</li>
+    </ol>
+  </article>
+</main>
+
+<footer class="footer">
+  <p>
+    Topics in System Software (Mathematical Principles of Diffusion Models), Fall 2026 · Dongwook Kim ·
+    <a href="https://github.com/willcob/diffusion-fp-viz" id="repo-link">Source on GitHub</a>
+  </p>
+  <p class="muted">Everything runs in your browser: closed-form scores, Web Workers, no installation.</p>
+</footer>
+</body>
+</html>
