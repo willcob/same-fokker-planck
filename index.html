@@ -194,7 +194,7 @@
 <footer class="footer">
   <p>
     Topics in System Software (Mathematical Principles of Diffusion Models), Fall 2026 · Dongwook Kim ·
-    <a href="https://github.com/willcob/diffusion-fp-viz" id="repo-link">Source on GitHub</a>
+    <a href="https://github.com/willcob/same-fokker-planck" id="repo-link">Source on GitHub</a>
   </p>
   <p class="muted">Everything runs in your browser: closed-form scores, Web Workers, no installation.</p>
 </footer>
@@ -210,7 +210,7 @@
       var box = document.getElementById('load-error');
       box.innerHTML = location.protocol === 'file:'
         ? '<strong>The interactive part could not start.</strong> Browsers block JavaScript modules and Web Workers on pages opened directly from disk (<code>file://</code>). ' +
-          'Serve the folder instead: run <code>python3 -m http.server 8000</code> inside <code>diffusion-fp-viz/</code> and open <code>http://localhost:8000/</code>. ' +
+          'Serve the folder instead: run <code>python3 -m http.server 8000</code> inside <code>same-fokker-planck/</code> and open <code>http://localhost:8000/</code>. ' +
           'The GitHub Pages version works without this step.'
         : '<strong>The interactive part could not start.</strong> Open the browser console (F12) to see the error, and make sure the <code>js/</code> folder was uploaded together with <code>index.html</code>.';
       box.hidden = false;
