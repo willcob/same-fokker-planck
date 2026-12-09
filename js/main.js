@@ -484,8 +484,11 @@ function syncFollowCtl(show) {
   if (inp.min !== String(lo)) inp.min = lo;
   if (inp.max !== String(hi)) inp.max = hi;
   const xs = follow != null && follow < r.nShow ? r.pts[follow * r.dim] : null;
-  if (document.activeElement !== inp) inp.value = xs ?? (lo + hi) / 2;
-  setText(out, xs == null ? '–' : xs.toFixed(2));
+  if (xs != null && document.activeElement !== inp) inp.value = xs; // while off it keeps the last value
+  setText(out, xs == null ? '–' : (Math.abs(xs) < 0.005 ? 0 : xs).toFixed(2)); // no "-0.00"
+  const on = String(xs != null);
+  const tg = $('#follow-toggle');
+  if (tg.getAttribute('aria-pressed') !== on) tg.setAttribute('aria-pressed', on);
 }
 
 /** Once every shown lane has its full result, follow the picked particle (once per scene entry). */
@@ -697,7 +700,7 @@ function render(full) {
         : 'Gray: exact p<sub>t</sub> at every time (each column normalized). Lines: 30 sample paths; dots: their positions at the current t. Click or drag to scrub time.';
   const followKey = clock === 'noise' || particles || state.dim === 2
     ? (follow != null
-      ? ` <b>Following particle #${follow + 1}:</b> it starts at the same point in every lane (the same x<sub>T</sub> and the same noise draws), only the sampler differs.${state.dim === 1 && (particles || clock === 'noise') ? ' Its line runs down with time: start at the top, end at the bottom.' : ''} Click empty space to stop.`
+      ? ` <b>Following particle #${follow + 1}:</b> it starts at the same point in every lane (the same x<sub>T</sub> and the same noise draws), only the sampler differs.${state.dim === 1 && (particles || clock === 'noise') ? ' Its line runs down with time: start at the top, end at the bottom.' : ''}${followCtlOn ? ' Press <b>start x</b>, click it again or click empty space to stop.' : ' Click it again or click empty space to stop.'}`
       : ` Click a dot${followCtlOn ? ' (or set <b>start x</b> above)' : ''} to follow it in every lane.`)
     : '';
   const keyFull = key + followKey;
@@ -1004,7 +1007,7 @@ function buildLanes() {
         const dx = g.pos[2 * k] - px, dy = g.pos[2 * k + 1] - py, d = dx * dx + dy * dy;
         if (d < bd) { bd = d; best = k; }
       }
-      follow = best >= 0 ? best : null;
+      follow = best >= 0 && best !== follow ? best : null; // the followed particle again: stop
       requestRender(false);
     });
     cv.addEventListener('pointermove', (e) => { if (e.buttons & 1) scrub(e); });
@@ -1335,6 +1338,10 @@ function bindControls() {
   // start x: follow the particle that starts closest to the chosen x
   const followX = $('#follow-x');
   followX.addEventListener('input', () => followStartAt(Number(followX.value)));
+  $('#follow-toggle').addEventListener('click', () => {
+    if (follow != null) { follow = null; autoFollow = false; requestRender(false); }
+    else followStartAt(Number(followX.value));
+  });
   makeEditable($('#follow-x-out'), { set: followStartAt, min: () => startRange()[0], max: () => startRange()[1], name: 'start x' });
 
   // tabs
@@ -1658,6 +1665,7 @@ window.fpviz = {
   agreement: () => (startPlan().mixed ? agreement() : ''),
   playing: () => playing,
   follow: () => follow,
+  followPos: (i) => (follow != null && laneGeom[i] && laneGeom[i].pos ? [laneGeom[i].pos[2 * follow], laneGeom[i].pos[2 * follow + 1]] : null),
   lanes: () => L.slice(0, state.lanes.length).map((l, i) => ({ on: state.lanes[i].on, busy: !!l.want, error: l.error, diverged: l.result && l.result.diverged,
     finalDist: l.result && l.result.dist ? l.result.dist[l.result.nF - 1] : null, floor: l.result && l.result.floor ? l.result.floor[l.result.nF - 1] : null })),
 };

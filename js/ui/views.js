@@ -366,7 +366,7 @@ export function drawLane1DParticles(canvas, m) {
   return { B, sx, pos };
 }
 
-const fmtX = (v) => (Number.isFinite(v) ? v.toFixed(2).replace('-', '\u2212') : '');
+const fmtX = (v) => (Number.isFinite(v) ? (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '\u2212') : ''); // no "−0.00"
 
 /** A label with a surface-colored halo, kept inside the plot box. */
 function haloText(ctx, th, txt, x, y, B, mode = 'above') {
