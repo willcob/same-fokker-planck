@@ -163,44 +163,6 @@ js/main.js        컨트롤 ↔ 상태 ↔ worker ↔ 그림 연결
 tests/            브라우저에서 실행하는 수학 검증
 ```
 
-## 6. 검증
-
-`tests/index.html`을 열면 핵심 수학을 브라우저에서 검증합니다. 현재 **33개 검사 모두 통과**합니다. 주요 항목은 다음과 같습니다.
-
-- 닫힌 형태의 score가 유한차분 ∇log p_t와 일치 (1D, 2D).
-- 닫힌 형태의 p_t가 Fokker–Planck 방정식을 만족 (VP, VE, linear).
-- 사후평균이 Tweedie 공식과 일치. 단일 Gaussian에서 PF-ODE가 정확한 선형 흐름과 일치.
-- λ ∈ {0, 1, 2}(EM, 1000 step, N = 40k)의 히스토그램이 t = 0.6, 0.3, 0에서 noise floor 안에서 p_t와 일치 (TV ≈ 0.015). VE, DDIM, exact transitions, 노이징 방향, 2D도 같은 방식으로 확인.
-- 보정 drift를 빼면 실제로 p_t에서 벗어남.
-- Coupling: PF-ODE는 고정된 x_{t₀}를 한 점으로 보내고, λ = 1은 정확한 사후분포를 재현.
-- VP, VE, linear의 PF-ODE를 같은 σ/α = 80, 같은 난수에서 출발시키면 입자별로 같은 x₀에 도착 (2000개 입자에서 최대 차이 0.0013).
-- linear 경로에서 flow-matching ODE의 Euler 한 step = DDIM 한 step.
-- drift 부분 + noise 부분의 flux가 λ = 0, 1, 2에서 같은 합 (샘플링, 노이징 모두). 보정을 빼면 합이 달라짐.
-- Annealed Langevin(10 레벨 × 100 step)은 끝에서 p₀에 가깝지만, 레벨 사이에는 연속 시간의 p_t 위에 있지 않음.
-
-장면에서 관찰되는 결과 (1D, N = 20,000, 500 step, 최종 TV, noise floor ≈ 0.024):
-
-| 설정 | λ = 0 (PF-ODE) | λ = 1 | λ = 2 |
-|---|---|---|---|
-| 가정이 모두 맞음 | 0.025 | 0.025 | 0.025 |
-| Wrong early score (t > T/2에서만 score 오차) | **0.556** | 0.023 | 0.025 |
-| Wrong starting spread (x_T 분포 1.5배) | **0.20** | 0.026 | 0.025 |
-| Drop the correction (보정 drift 제거) | 0.025 | **0.487** | **0.661** |
-
-- 가정이 모두 맞으면 세 lane 모두 noise floor 위에 있습니다.
-- score 오차가 초반에만 있거나 시작 분포가 틀리면, SDE는 Langevin 항 덕분에 p_t로 회복하고 PF-ODE는 오차를 끝까지 가져갑니다.
-- 보정 drift를 빼면 λ > 0인 lane의 식 자체가 바뀌어 p₀에서 벗어납니다. λ = 0은 뺄 보정이 없어 그대로입니다.
-- 15 step에서는 PF-ODE(Heun)가 여전히 정확하고, λ = 1(Euler–Maruyama)은 p₀에서 벗어나며, λ = 2.5는 발산합니다.
-- 25 step DDIM(η = 0, 1)은 p₀에서 벗어나지만, 정확한 사후분포에서 뽑는 exact transitions는 정확합니다.
-
-## 7. 한계
-
-- 데이터가 1D · 2D Gaussian mixture인 장난감 모델입니다. 정답을 계산하기 위한 선택이지만, 고차원 실제 데이터의 동작을 그대로 보여주지는 않습니다.
-- 학습된 score의 오차는 직접 다루지 않고, 정확한 score에 인위적인 섭동(배율, 매끄러운 오차장)을 주어 흉내 냅니다.
-- flux strip과 λ 표는 1D에서만 보여줍니다.
-- Annealed Langevin은 연속 시간 과정이 아니므로, 화면에서는 step을 시간 축에 고르게 펼쳐 놓았습니다.
-- Linear 경로는 s = 1에서 계수가 발산하므로 s = 0.99(σ/α = 99)에서 멈춥니다.
-- 모든 계산이 브라우저에서 돌기 때문에 입자 수는 최대 40,000개입니다.
 
 ## 8. 참고문헌
 
