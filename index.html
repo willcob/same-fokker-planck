@@ -53,9 +53,10 @@
   </section>
 
   <section class="ctl-bar" aria-label="Shared settings">
-    <section class="panel" data-panel="data">
+    <section class="panel" data-panel="data" data-fold="data">
       <div class="panel-head">
-        <h2>Data <span data-tex="p_0"></span></h2>
+        <h2><button type="button" class="fold" aria-expanded="true" title="Collapse or expand this panel">Data <span data-tex="p_0"></span></button></h2>
+        <span class="fold-sum" id="sum-data"></span>
         <div class="seg" id="seg-dim" role="group" aria-label="Dimension"><button data-v="1">1D</button><button data-v="2">2D</button></div>
       </div>
       <div class="data-grid">
@@ -71,10 +72,11 @@
       </div>
     </section>
 
-    <section class="panel panel-proc" aria-label="Noise path, direction and particles">
+    <section class="panel panel-proc" aria-label="Noise path, direction and particles" data-fold="proc">
       <div class="subpanel" data-panel="sched">
         <div class="panel-head">
-          <h2>Noise path</h2>
+          <h2><button type="button" class="fold" aria-expanded="true" title="Collapse or expand this panel">Noise path</button></h2>
+          <span class="fold-sum" id="sum-proc"></span>
           <div class="seg" id="seg-sched" role="group" aria-label="Schedule"><button data-v="VP">VP</button><button data-v="VE">VE</button><button data-v="FM">Linear</button></div>
         </div>
         <div id="sched-vp">
@@ -101,8 +103,8 @@
       </div>
     </section>
 
-    <section class="panel panel-break" data-panel="break">
-      <div class="panel-head"><h2>Break it</h2></div>
+    <section class="panel panel-break" data-panel="break" data-fold="break">
+      <div class="panel-head"><h2><button type="button" class="fold" aria-expanded="true" title="Collapse or expand this panel">Break it</button></h2><span class="fold-sum" id="sum-break"></span></div>
       <label class="check"><input type="checkbox" id="chk-drop"><span>Drop the correction drift <span data-tex="\tfrac{\lambda^2}{2}g^2\nabla\log p_t"></span></span></label>
       <label class="check"><input type="checkbox" id="chk-score"><span>Perturb the score</span></label>
       <div class="sub" id="score-opts">

@@ -301,6 +301,22 @@ input[type="range"] { width: 100%; accent-color: var(--ink-2); margin: 0; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .panel h2 { font-size: 14px; font-weight: 600; }
 .panel-break { border-color: color-mix(in srgb, var(--broken) 35%, var(--border)); }
+/* foldable settings panels: the title toggles; a folded panel keeps only its title row and a one-line summary */
+.fold { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; border-radius: 6px; }
+.fold::before { content: "▾"; font-size: 11px; color: var(--ink-2); display: inline-block; transition: transform 0.15s; }
+.fold:hover::before { color: var(--ink); }
+.fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.panel.folded .fold::before { transform: rotate(-90deg); }
+.fold-sum { margin-right: auto; min-width: 0; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold-sum.warn { color: var(--broken); }
+.panel:not(.folded) .fold-sum { display: none; }
+.panel.folded { align-self: flex-start; }
+.ctl-bar > .panel.folded { flex: 1 1 auto; } /* as wide as its title row */
+.panel.folded .panel-head { margin-bottom: 0; }
+.panel.folded .panel-head > :not(.fold-sum) { flex-shrink: 0; white-space: nowrap; } /* only the summary shrinks */
+.panel.folded:not(.panel-proc) > :not(.panel-head),
+.panel-proc.folded > .subpanel:not(:first-child),
+.panel-proc.folded > .subpanel:first-child > :not(.panel-head) { display: none !important; }
 
 .lane-ctl {
   border-left: 3px solid var(--lane); padding: 6px 0 6px 10px; margin: 0 0 10px;

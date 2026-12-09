@@ -1148,6 +1148,17 @@ function syncControls() {
     ? 'Drag ● to move a mode (up/down sets its weight) and ◆ to change its width. Double-click a handle to remove that mode.'
     : 'Drag a disc to move a mode, the ◆ handles to stretch or rotate it, and scroll over a disc to change its weight. Double-click to remove.';
 
+  // one-line summaries, shown next to a folded panel's title
+  const sum = (id, txt) => { const el = $(id); setText(el, txt); if (el.title !== txt) el.title = txt; };
+  sum('#sum-data', cur === 'custom' ? 'Custom' : (PRESETS[s.dim][cur] || {}).label || '');
+  sum('#sum-proc', `${s.dir === 'reverse' ? 'T → 0' : '0 → T'} · N ${s.N / 1000}k`);
+  const b = s.brk, broken = [];
+  if (b.dropCorrection) broken.push('correction dropped');
+  if (b.scoreErr.on) broken.push(`score ${b.scoreErr.kind === 'scale' ? 'scaled' : 'error'}, δ = ${b.scoreErr.delta}${b.scoreErr.window === 'early' ? ', t > T/2' : ''}`);
+  if (b.prior.on) broken.push(`x_T spread ×${b.prior.scale}`);
+  sum('#sum-break', broken.length ? broken.join(' · ') : 'nothing broken');
+  $('#sum-break').classList.toggle('warn', broken.length > 0);
+
   $('#sched-vp').hidden = s.schedule.type !== 'VP';
   $('#sched-ve').hidden = s.schedule.type !== 'VE';
   $('#sched-fm').hidden = s.schedule.type !== 'FM';
@@ -1333,6 +1344,20 @@ function bindControls() {
     if (hoverX == null) return;
     pause();
     if (errModel && errModel.x) setProgress(hoverX); else setT(hoverX);
+  });
+
+  // settings panels fold to their title row (remembered in this browser)
+  let folded = [];
+  try { folded = JSON.parse(localStorage.getItem('fpviz-folded') || '[]'); } catch { folded = []; }
+  $$('.ctl-bar [data-fold]').forEach((p) => {
+    const btn = $('.fold', p);
+    const setFold = (f) => { p.classList.toggle('folded', f); btn.setAttribute('aria-expanded', String(!f)); };
+    setFold(Array.isArray(folded) && folded.includes(p.dataset.fold));
+    btn.addEventListener('click', () => {
+      setFold(!p.classList.contains('folded'));
+      try { localStorage.setItem('fpviz-folded', JSON.stringify($$('.ctl-bar [data-fold].folded').map((x) => x.dataset.fold))); } catch { /* not remembered */ }
+      requestRender(false); // the data editor needs a redraw once it is visible again
+    });
   });
 
   // start x: follow the particle that starts closest to the chosen x
