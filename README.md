@@ -12,7 +12,6 @@
 | 이론 페이지 ("Why it works") | https://willcob.github.io/same-fokker-planck/theory.html |
 | 소스 코드 | https://github.com/willcob/same-fokker-planck (같은 내용을 `same-fokker-planck.zip`으로도 첨부) |
 
-설치나 빌드 없이 브라우저에서 바로 동작합니다. 로컬에서 실행하려면 폴더에서 `python3 -m http.server 8000`을 실행하고 `http://localhost:8000`을 엽니다. ES module과 Web Worker를 쓰기 때문에 `file://`로 직접 열면 동작하지 않습니다.
 
 ---
 
