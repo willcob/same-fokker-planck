@@ -447,6 +447,47 @@ function pickFollow() {
   return best;
 }
 
+/** The first shown lane's result: its frame 0 holds every shown particle's start, the same in every lane on its path. */
+function followBase() {
+  const i = state.lanes.findIndex((ln, k) => ln.on && laneResult(k));
+  return i < 0 ? null : laneResult(i);
+}
+
+/** Range of the shown particles' starts, for the start-x control. */
+function startRange() {
+  const r = followBase();
+  let lo = Infinity, hi = -Infinity;
+  if (r) for (let i = 0; i < r.nShow; i++) { const x = r.pts[i * r.dim]; if (Number.isFinite(x)) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+  return lo < hi ? [Math.floor(lo * 10) / 10, Math.ceil(hi * 10) / 10] : [-4, 4];
+}
+
+/** Follow the shown particle whose start is closest to x (1D). */
+function followStartAt(x) {
+  const r = followBase();
+  if (!r || !Number.isFinite(x)) return;
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < r.nShow; i++) { const d = Math.abs(r.pts[i * r.dim] - x); if (d < bd) { bd = d; best = i; } }
+  if (best < 0) return;
+  follow = best;
+  autoFollow = false;
+  requestRender(false);
+}
+
+/** The start-x control: shown for 1D clouds whose lanes all start from the same x; shows the followed start. */
+function syncFollowCtl(show) {
+  const ctl = $('#follow-ctl');
+  const r = show ? followBase() : null;
+  ctl.hidden = !r;
+  if (!r) return;
+  const inp = $('#follow-x'), out = $('#follow-x-out');
+  const [lo, hi] = startRange();
+  if (inp.min !== String(lo)) inp.min = lo;
+  if (inp.max !== String(hi)) inp.max = hi;
+  const xs = follow != null && follow < r.nShow ? r.pts[follow * r.dim] : null;
+  if (document.activeElement !== inp) inp.value = xs ?? (lo + hi) / 2;
+  setText(out, xs == null ? '–' : xs.toFixed(2));
+}
+
 /** Once every shown lane has its full result, follow the picked particle (once per scene entry). */
 function maybeAutoFollow() {
   if (!autoFollow) return;
@@ -606,6 +647,10 @@ function render(full) {
     });
   }
 
+  // start x: 1D particle clouds on the t clock, all shown lanes on one noise path (so one start per particle)
+  const onPaths = new Set(state.lanes.map((ln, i) => (ln.on ? lanePath(i) : null)).filter(Boolean));
+  const followCtlOn = state.dim === 1 && particles && clock !== 'noise' && onPaths.size === 1;
+  syncFollowCtl(followCtlOn);
   if (!full) return;
 
   // ---- equation & notes
@@ -653,7 +698,7 @@ function render(full) {
   const followKey = clock === 'noise' || particles || state.dim === 2
     ? (follow != null
       ? ` <b>Following particle #${follow + 1}:</b> it starts at the same point in every lane (the same x<sub>T</sub> and the same noise draws), only the sampler differs.${state.dim === 1 && (particles || clock === 'noise') ? ' Its line runs down with time: start at the top, end at the bottom.' : ''} Click empty space to stop.`
-      : ' Click a dot to follow it in every lane.')
+      : ` Click a dot${followCtlOn ? ' (or set <b>start x</b> above)' : ''} to follow it in every lane.`)
     : '';
   const keyFull = key + followKey;
   const keyEl = $('#lanes-key');
@@ -1025,10 +1070,12 @@ function bindRange(input, apply, opts = {}) {
 
 /** Click (or Enter on) a slider's number to type a value; Enter or leaving the box applies it, Esc cancels. */
 function makeEditable(out, { set, min, max, int, name }) {
+  // min / max may be functions, for limits that depend on the current state
+  const lo = () => (typeof min === 'function' ? min() : min), hi = () => (typeof max === 'function' ? max() : max);
   out.tabIndex = 0;
   out.classList.add('num');
   out.setAttribute('role', 'button');
-  out.title = `Click to type a value (${min}–${max})`;
+  out.title = typeof min === 'function' ? 'Click to type a value' : `Click to type a value (${min}–${max})`;
   const start = (e) => {
     e.preventDefault(); // inside a <label>: keep the click from focusing the slider instead
     e.stopPropagation(); // and keep space/Enter away from the play/pause shortcut
@@ -1036,8 +1083,8 @@ function makeEditable(out, { set, min, max, int, name }) {
     const ed = document.createElement('input');
     ed.type = 'text';
     ed.className = 'num-edit';
-    ed.inputMode = min < 0 ? 'text' : 'decimal';
-    ed.setAttribute('aria-label', `${name} (${min} to ${max})`);
+    ed.inputMode = lo() < 0 ? 'text' : 'decimal';
+    ed.setAttribute('aria-label', `${name} (${lo()} to ${hi()})`);
     ed.value = out.textContent.replace(/[^0-9.\-]/g, '');
     out.hidden = true;
     out.after(ed);
@@ -1052,7 +1099,7 @@ function makeEditable(out, { set, min, max, int, name }) {
       out.hidden = false;
       if (refocus) out.focus();
       if (!commit || !Number.isFinite(v)) return;
-      let x = Math.min(max, Math.max(min, v));
+      let x = Math.min(hi(), Math.max(lo(), v));
       if (int) x = Math.round(x);
       set(x);
       changed();
@@ -1284,6 +1331,11 @@ function bindControls() {
     pause();
     if (errModel && errModel.x) setProgress(hoverX); else setT(hoverX);
   });
+
+  // start x: follow the particle that starts closest to the chosen x
+  const followX = $('#follow-x');
+  followX.addEventListener('input', () => followStartAt(Number(followX.value)));
+  makeEditable($('#follow-x-out'), { set: followStartAt, min: () => startRange()[0], max: () => startRange()[1], name: 'start x' });
 
   // tabs
   $$('#tabs .tablist button').forEach((b) => b.addEventListener('click', () => {

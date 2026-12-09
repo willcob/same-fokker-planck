@@ -133,6 +133,7 @@
         <div class="seg" id="seg-clock" data-part="clock" role="group" aria-label="Line the lanes up by"><button data-v="t">Same t</button><button data-v="noise">Same noise level σ/α</button></div>
         <div class="seg" id="seg-view" data-part="views" role="group" aria-label="Lane view"><button data-v="particles">Particles</button><button data-v="paths">Paths over time</button></div>
         <button type="button" class="btn small" id="btn-add-lane" title="Add another sampler (up to 6); × in a card removes it">+ Add sampler</button>
+        <label class="ctl inline follow-ctl" id="follow-ctl" hidden title="Follow the particle that starts closest to this x: the same particle in every lane"><span>start x</span><input type="range" id="follow-x" min="-4" max="4" step="0.01" aria-label="Start x of the followed particle"><output id="follow-x-out">–</output></label>
       </div>
       <p class="lanes-key" id="lanes-key"></p>
       <p class="lanes-agree" id="lanes-agree" hidden></p>

@@ -264,6 +264,7 @@ body.dim-2 .preset svg { height: 30px; }
   background: var(--raised); border: 1px solid var(--focus); border-radius: 4px; outline: none;
 }
 .ctl.inline { display: inline-grid; grid-template-columns: auto 160px 40px; }
+.ctl.follow-ctl { grid-template-columns: auto 150px 48px; margin: 0; }
 input[type="range"] { width: 100%; accent-color: var(--ink-2); margin: 0; }
 .check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 8px 0 4px; cursor: pointer; }
 .check input { margin-top: 3px; }
@@ -354,7 +355,7 @@ input[type="range"] { width: 100%; accent-color: var(--ink-2); margin: 0; }
 .tb-t { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 96px; text-align: right; white-space: nowrap; }
 
 .lanes-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: -4px 0 -6px; }
-.lanes-key { margin: 0; flex: 1; min-width: 240px; font-size: 13px; color: var(--ink-2); }
+.lanes-key { margin: 0; flex: 1 1 100%; min-width: 240px; font-size: 13px; color: var(--ink-2); } /* its own row under the controls */
 .seg-row { display: flex; gap: 10px; flex-wrap: wrap; }
 .seg-row:not(:has(.seg:not([hidden]))) { display: none; }
 .lanes-agree {
