@@ -164,7 +164,7 @@ tests/            브라우저에서 실행하는 수학 검증
 ```
 
 
-## 8. 참고문헌
+## 6. 참고문헌
 
 1. B. D. O. Anderson. Reverse-time diffusion equation models. *Stochastic Processes and their Applications*, 1982.
 2. Y. Song et al. Score-based generative modeling through stochastic differential equations. ICLR 2021.
