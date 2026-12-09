@@ -336,7 +336,7 @@ export function drawLane1DParticles(canvas, m) {
       const i = fol, d = r.dim;
       const kAt = (f) => (m.scaleAt ? m.scaleAt(r.frameT[f]) : 1);
       const t0 = r.frameT[0], t1 = r.frameT[r.nF - 1];
-      const yTop = B.y0 + 14, yBot = B.y1 - 8;
+      const yTop = B.y0 + 20, yBot = B.y1 - 8; // room above yTop for the start label
       const yAt = (t) => yTop + (yBot - yTop) * (t1 === t0 ? 1 : Math.min(Math.max((t0 - t) / (t0 - t1), 0), 1));
       const trail = [];
       for (let f = 0; f <= fr.f0; f++) {

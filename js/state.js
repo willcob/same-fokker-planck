@@ -116,6 +116,7 @@ const T = (src) => `<span data-tex="${src}"></span>`;
  *   eq: TeX shown in place of the λ-family (a string, or a function of the state)
  *   live: show the live flux table (type λ, hover a column to highlight that part of the flux)
  *   variants[].quiz: ask which lanes end off p_0 before playing; the note is shown after the reveal
+ *   variants[].follow: follow one particle from the start (picked once the lanes are computed, 1D)
  *   tabs: bottom tabs shown, the first one selected
  *   shade: shade particles by their destination at t = 0
  */
@@ -127,13 +128,13 @@ export const CHAPTERS = [
     look: [
       `<b>Stop the time anywhere:</b> every lane’s histogram sits on the same exact ${T('p_t')}. <b>Distance</b> below: every t at once, inside the gray noise floor.`,
       `<b>Type a λ</b> in the table: that lane’s drift and noise parts change, the total and the histogram do not.`,
-      `<b>Hover a column</b> to light that part up under every cloud. <b>Click a dot</b> to follow one particle.`,
+      `<b>The followed particle</b> (in Sampling one is picked for you; click any dot to switch): the same start in every lane, a different path, yet the same histogram. <b>Hover a column</b> to light that part up under every cloud.`,
       `<b>Steps</b> (in each lane card): the equality holds in continuous time. With few steps a larger ${T('\\lambda')} leaves ${T('p_t')} first.`,
     ],
     hint: '',
     panels: ['data', 'lanes'], laneDetail: 'steps', parts: ['flux', 'hist', 'err'], tabs: ['coupling'], shade: false, live: true,
     variants: [
-      { id: 'eq', label: 'Sampling  T → 0', note: '', apply: (s) => { s.lanes[0].solver = 'heun'; s.progress = 0.5; } },
+      { id: 'eq', label: 'Sampling  T → 0', note: '', follow: true, apply: (s) => { s.lanes[0].solver = 'heun'; s.progress = 0.5; } },
       {
         id: 'eq-forward', label: 'Noising  0 → T',
         note: `From data to noise: the forward family ${T('\\mathrm{d}x = [f - \\tfrac{1-\\lambda^2}{2}g^2\\nabla\\log p_t]\\,\\mathrm{d}t + \\lambda g\\,\\mathrm{d}w')} shares every ${T('p_t')} too. Here ${T('\\lambda=1')} is the usual forward SDE: its drift carries only ${T('f\\,p')}.`,

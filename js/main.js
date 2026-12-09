@@ -412,9 +412,48 @@ function dataSd() {
 
 const laneGeom = new Array(MAX_LANES).fill(null), fluxGeom = new Array(MAX_LANES).fill(null);
 let follow = null; // index of the followed particle among the shown ones (the same start in every lane)
+let autoFollow = false; // pick a particle to follow once the lanes are computed (scenes with follow: true)
+
+/**
+ * A particle worth following when a scene opens: it starts near the middle of the cloud (every lane starts
+ * it at the same x_T) and the lanes send it to the most different places.
+ */
+function pickFollow() {
+  const rs = state.lanes.map((ln, i) => (ln.on ? laneResult(i) : null)).filter(Boolean);
+  if (rs.length < 2) return null;
+  const d = rs[0].dim, n = Math.min(...rs.map((r) => r.nShow));
+  const at = (r, f, i) => r.pts[(f * r.nShow + i) * d];
+  let m = 0, m2 = 0, c = 0;
+  for (let i = 0; i < n; i++) { const x = at(rs[0], 0, i); if (Number.isFinite(x)) { m += x; m2 += x * x; c++; } }
+  if (!c) return null;
+  m /= c;
+  const sd = Math.sqrt(Math.max(m2 / c - m * m, 1e-12));
+  let best = null, bestSpread = 0;
+  for (let i = 0; i < n; i++) {
+    if (!(Math.abs(at(rs[0], 0, i) - m) < 0.8 * sd)) continue;
+    let lo = Infinity, hi = -Infinity, ok = true;
+    for (const r of rs) {
+      const e = at(r, r.nF - 1, i);
+      if (!Number.isFinite(e)) { ok = false; break; }
+      lo = Math.min(lo, e); hi = Math.max(hi, e);
+    }
+    if (ok && hi - lo > bestSpread) { bestSpread = hi - lo; best = i; }
+  }
+  return best;
+}
+
+/** Once every shown lane has its full result, follow the picked particle (once per scene entry). */
+function maybeAutoFollow() {
+  if (!autoFollow) return;
+  if (state.dim !== 1) { autoFollow = false; return; }
+  if (state.lanes.some((ln, i) => ln.on && (L[i].want !== '' || L[i].preview || !laneResult(i)))) return;
+  autoFollow = false;
+  if (follow == null) { follow = pickFollow(); if (follow != null) requestRender(false); } // a full render: the key text names it
+}
 let errGeom = null, errModel = null, hoverX = null, eqKey = '';
 
 function render(full) {
+  maybeAutoFollow();
   const th = readTheme();
   const w = world();
   const ch = chapter();
@@ -1359,6 +1398,7 @@ function selectChapter(id, variantId) {
   follow = null;
   const v = ch.variants.find((x) => x.id === state.variant);
   quiz = v && v.quiz ? { key: quizKey(), phase: 'ask', picks: new Set() } : null;
+  autoFollow = !!(v && v.follow) && !quiz;
   if (quiz) state.progress = 0;
   changed();
   flashChanged(before);
@@ -1542,6 +1582,7 @@ function init() {
   bindControls();
   bindLive();
   bindQuiz();
+  { const v = chapter().variants.find((x) => x.id === state.variant); autoFollow = !!(v && v.follow); }
   syncControls();
   recompute(false);
   if (state.tab === 'coupling') coupling.refresh();
@@ -1560,6 +1601,7 @@ window.fpviz = {
   plan: startPlan,
   agreement: () => (startPlan().mixed ? agreement() : ''),
   playing: () => playing,
+  follow: () => follow,
   lanes: () => L.slice(0, state.lanes.length).map((l, i) => ({ on: state.lanes[i].on, busy: !!l.want, error: l.error, diverged: l.result && l.result.diverged,
     finalDist: l.result && l.result.dist ? l.result.dist[l.result.nF - 1] : null, floor: l.result && l.result.floor ? l.result.floor[l.result.nF - 1] : null })),
 };
