@@ -422,22 +422,27 @@ function pickFollow() {
   const rs = state.lanes.map((ln, i) => (ln.on ? laneResult(i) : null)).filter(Boolean);
   if (rs.length < 2) return null;
   const d = rs[0].dim, n = Math.min(...rs.map((r) => r.nShow));
-  const at = (r, f, i) => r.pts[(f * r.nShow + i) * d];
-  let m = 0, m2 = 0, c = 0;
-  for (let i = 0; i < n; i++) { const x = at(rs[0], 0, i); if (Number.isFinite(x)) { m += x; m2 += x * x; c++; } }
+  const pt = (r, f, i) => { const o = (f * r.nShow + i) * d; return Array.from(r.pts.subarray(o, o + d)); };
+  const ok = (p) => p.every(Number.isFinite);
+  const dist = (a, b) => Math.hypot(...a.map((v, c) => v - b[c]));
+  // centre and rms radius of the start cloud (the same in every lane)
+  const mu = new Array(d).fill(0);
+  let c = 0;
+  for (let i = 0; i < n; i++) { const p = pt(rs[0], 0, i); if (ok(p)) { p.forEach((v, k) => { mu[k] += v; }); c++; } }
   if (!c) return null;
-  m /= c;
-  const sd = Math.sqrt(Math.max(m2 / c - m * m, 1e-12));
+  mu.forEach((v, k) => { mu[k] = v / c; });
+  let ms = 0;
+  for (let i = 0; i < n; i++) { const p = pt(rs[0], 0, i); if (ok(p)) ms += dist(p, mu) ** 2; }
+  const rms = Math.sqrt(ms / c);
   let best = null, bestSpread = 0;
   for (let i = 0; i < n; i++) {
-    if (!(Math.abs(at(rs[0], 0, i) - m) < 0.8 * sd)) continue;
-    let lo = Infinity, hi = -Infinity, ok = true;
-    for (const r of rs) {
-      const e = at(r, r.nF - 1, i);
-      if (!Number.isFinite(e)) { ok = false; break; }
-      lo = Math.min(lo, e); hi = Math.max(hi, e);
-    }
-    if (ok && hi - lo > bestSpread) { bestSpread = hi - lo; best = i; }
+    const s = pt(rs[0], 0, i);
+    if (!ok(s) || !(dist(s, mu) < 0.8 * rms)) continue;
+    const ends = rs.map((r) => pt(r, r.nF - 1, i));
+    if (!ends.every(ok)) continue;
+    let spread = 0; // the largest distance between two lanes' end points
+    for (let a = 0; a < ends.length; a++) for (let b = a + 1; b < ends.length; b++) spread = Math.max(spread, dist(ends[a], ends[b]));
+    if (spread > bestSpread) { bestSpread = spread; best = i; }
   }
   return best;
 }
@@ -445,7 +450,6 @@ function pickFollow() {
 /** Once every shown lane has its full result, follow the picked particle (once per scene entry). */
 function maybeAutoFollow() {
   if (!autoFollow) return;
-  if (state.dim !== 1) { autoFollow = false; return; }
   if (state.lanes.some((ln, i) => ln.on && (L[i].want !== '' || L[i].preview || !laneResult(i)))) return;
   autoFollow = false;
   if (follow == null) { follow = pickFollow(); if (follow != null) requestRender(false); } // a full render: the key text names it
