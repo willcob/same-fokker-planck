@@ -11,7 +11,6 @@ import { drawLane1D, drawLane1DParticles, drawLane2D, drawHist, drawError, error
 import { createEditor } from './ui/editor.js';
 import { tex, renderStatic, katexReady, familyTex, fpTex, laneTitle, laneSub, PATHS } from './ui/equations.js';
 import { setupCoupling } from './ui/coupling.js';
-import { setupExperiments } from './ui/experiments.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -198,7 +197,7 @@ const fmtNoise = (v) => (v >= 10 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFi
 // ====================================================================== simulations
 
 const laneRunners = Array.from({ length: MAX_LANES }, () => new Runner()); // workers start on first use
-const aux = { coupling: new Runner(), steps: new Runner() };
+const aux = { coupling: new Runner() };
 const freshL = () => ({ result: null, key: '', want: '', error: null, preview: false, meta: null });
 const L = Array.from({ length: MAX_LANES }, freshL);
 
@@ -623,7 +622,6 @@ function render(full) {
 
   editor.draw();
   if (state.tab === 'coupling') coupling.render();
-  if (state.tab === 'steps') experiments.render();
 }
 
 function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
@@ -1249,7 +1247,6 @@ function bindControls() {
     state.tab = b.dataset.tab;
     syncControls();
     if (state.tab === 'coupling') coupling.refresh();
-    if (state.tab === 'steps') experiments.ensure(state.tab);
     saveHashSoon();
     requestRender(false);
   }));
@@ -1365,7 +1362,6 @@ function selectChapter(id, variantId) {
   if (quiz) state.progress = 0;
   changed();
   flashChanged(before);
-  if (ch.run) experiments.ensure(ch.run);
   if (!quiz) autoPlaySoon();
 }
 
@@ -1536,15 +1532,6 @@ const coupling = setupCoupling({
   requestRender: () => requestRender(false), viewRange1, viewRange2,
 });
 
-const experiments = setupExperiments({
-  el: $('#tabs'),
-  state: () => state,
-  lanes: () => laneInfo(),
-  runner: (k) => aux[k],
-  theme: () => readTheme(),
-  configKey: () => JSON.stringify([state.dim, state.comps[state.dim], state.schedule, state.brk, state.dir, state.seed, state.lanes]),
-});
-
 const laneBusy = () => state.lanes.some((ln, i) => ln.on && (L[i].want !== '' || !laneResult(i)));
 
 function init() {
@@ -1560,7 +1547,6 @@ function init() {
   if (state.tab === 'coupling') coupling.refresh();
   requestRender(false);
   katexReady().then(() => { renderStatic(); eqKey = ''; syncControls(); requestRender(false); });
-  if (chapter().run) experiments.ensure(chapter().run);
   // A fresh visit (no shared link) starts at t = T and plays the sampling once the lanes are ready.
   if (!location.hash) autoPlaySoon();
 }

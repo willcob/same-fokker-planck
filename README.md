@@ -24,7 +24,7 @@ The page is one playground: every control and every view is on screen, all the t
 
 | Step | Message | What to look at | Scenes |
 |---|---|---|---|
-| **1 · Same marginals** | At every t, not just at the end, the λ-family shares one p_t. The reason: the drift part and the noise part of the probability flux change with λ, their sum does not, so there is one Fokker–Planck equation, and one p_T gives one p_t. This holds in continuous time: with few solver steps a larger λ leaves p_t first. | The top card shows the sampler (particles) and, under it, its Fokker–Planck equation at p_t (density): drift part + noise part = a sum with no λ. Live flux table (type λ, hover a column), a flux strip under each cloud, histograms at the current t vs. exact p_t, distance to p_t over time, solver and steps in each lane card, Step size sweep | Sampling T → 0, Noising 0 → T, 15 steps (predict-then-reveal), 2D ring |
+| **1 · Same marginals** | At every t, not just at the end, the λ-family shares one p_t. The reason: the drift part and the noise part of the probability flux change with λ, their sum does not, so there is one Fokker–Planck equation, and one p_T gives one p_t. This holds in continuous time: with few solver steps a larger λ leaves p_t first. | The top card shows the sampler (particles) and, under it, its Fokker–Planck equation at p_t (density): drift part + noise part = a sum with no λ. Live flux table (type λ, hover a column), a flux strip under each cloud, histograms at the current t vs. exact p_t, distance to p_t over time, solver and steps in each lane card | Sampling T → 0, Noising 0 → T, 15 steps (predict-then-reveal), 2D ring |
 | **2 · Different paths** | The Fokker–Planck equation does not fix the paths or the coupling. | Lanes shaded by destination, Paths over time, Coupling | 1D, 2D ring |
 | **3 · DDPM · NCSN · FM** | VP, VE and the linear path have different Fokker–Planck equations, so their p_t differ at the same t. Divided by α_t and lined up by the noise level σ_t/α_t they are one process, and their PF-ODEs are one map from noise to data. | Lanes on their own paths, shaded by destination, the same-t / same-noise-level switch, the particle-by-particle agreement of the final x₀, histograms, distance | PF-ODE on each path, 2D ring, Their own samplers (DDPM ancestral, NCSN annealed Langevin, flow-matching Euler), DDIM 25 steps (DDIM with η = 0 and 1 vs. exact posterior draws; predict-then-reveal) |
 | **4 · Breaking it** | Dropping the correction changes the equation for good, a wrong score changes it while it is wrong, a wrong x_T keeps it; off p_t, λ > 0 adds a Langevin flux toward p_t, so it forgets input errors. | Predict-then-reveal, Break it panel, broken term in red, live flux table and flux strips (what p_t needs in red where a lane differs), histograms, distance | Drop the correction, Wrong early score, Wrong starting spread |
@@ -53,7 +53,6 @@ All of these are always on screen (the gate counter only in free exploration).
 | **Distance to exact marginal** | Total variation (1D) or sliced Wasserstein-1 (2D) against each lane's own p_t over time (or over the noise level), with the Monte-Carlo noise floor shaded. |
 | **Data & schedule editor** | Pick a preset from the picture buttons (each shows the shape of its distribution). "Custom" holds your own distribution: it is remembered while you try presets, and one click brings it back (or starts one from the current data), drag mixture modes (position, weight, width; ellipses in 2D), switch VP/VE/linear and change their parameters. |
 | **Coupling tab** | Fix x_{t₀} and resample the rest of the path: the PF-ODE gives one x₀, while λ = 1 reproduces the exact posterior p(x₀ \| x_{t₀}) and other λ give different couplings. Includes the joint law of (x_{t₀}, x₀). Lanes on another noise path than the Noise path panel's are left out. |
-| **Step size tab** | Final distance vs. number of steps (log–log) for each lane. It runs when the tab is clicked, or with "Run step sweep". |
 | **Break it** | Drop the correction drift, perturb the score (everywhere or only for t > T/2), or mis-scale x_T, and watch the histograms leave p_t. |
 | **Forward direction** | Forward SDE vs. forward PF-ODE started from data: dx = [f − (1−λ²)/2 · g² ∇log p_t] dt + λ g dw. |
 | **Shareable links** | The full configuration is stored in the URL; "Copy link" copies it. |
@@ -113,10 +112,10 @@ js/core/              math, no DOM: used by the workers and the tests
   samplers.js         λ-family (Euler–Maruyama / Heun), DDIM-η, exact transitions, annealed Langevin, break-it hooks
   flux.js             drift and noise parts of the probability flux on the exact p_t
   metrics.js          TV (1D), sliced W1 (2D), Monte-Carlo noise floors
-  simulate.js         jobs: lane (with the gate counter), coupling, step sweep
+  simulate.js         jobs: lane (with the gate counter), coupling
 js/worker.js          Web Worker entry point
 js/runner.js          one worker per job slot, with cancellation
-js/ui/                canvas views, data editor, coupling and experiment tabs, equations
+js/ui/                canvas views, data editor, coupling tab, equations
 js/state.js           defaults, presets, the four steps and their variants, URL serialization
 js/main.js            wiring: controls ↔ state ↔ workers ↔ rendering
 tests/                browser-run checks of the core math

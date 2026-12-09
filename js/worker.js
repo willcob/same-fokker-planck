@@ -1,8 +1,8 @@
 // Simulation worker: runs one job and posts the typed arrays back (transferred, not copied).
 
-import { runLane, runCoupling, runStepSweep } from './core/simulate.js';
+import { runLane, runCoupling } from './core/simulate.js';
 
-const JOBS = { lane: runLane, coupling: runCoupling, steps: runStepSweep };
+const JOBS = { lane: runLane, coupling: runCoupling };
 
 function transferables(obj, out = new Set()) {
   if (!obj || typeof obj !== 'object') return out;

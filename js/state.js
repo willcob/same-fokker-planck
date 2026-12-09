@@ -91,7 +91,7 @@ export function defaultState() {
     gate: null, // x of the crossing counter (1D); null = where the most probability crosses over the run
     chapter: 'equation',
     variant: 'eq',
-    tab: 'steps',
+    tab: 'coupling',
     coupling: { t0: 0.4, x1: 0.3, x2: [1.2, 1.2], nonce: 0 },
   };
 }
@@ -118,7 +118,6 @@ const T = (src) => `<span data-tex="${src}"></span>`;
  *   variants[].quiz: ask which lanes end off p_0 before playing; the note is shown after the reveal
  *   tabs: bottom tabs shown, the first one selected
  *   shade: shade particles by their destination at t = 0
- *   run: experiment to start automatically on entering ('steps')
  */
 export const CHAPTERS = [
   {
@@ -129,10 +128,10 @@ export const CHAPTERS = [
       `<b>Stop the time anywhere:</b> every lane’s histogram sits on the same exact ${T('p_t')}. <b>Distance</b> below: every t at once, inside the gray noise floor.`,
       `<b>Type a λ</b> in the table: that lane’s drift and noise parts change, the total and the histogram do not.`,
       `<b>Hover a column</b> to light that part up under every cloud. <b>Click a dot</b> to follow one particle.`,
-      `<b>Steps</b> (in each lane card): the equality holds in continuous time. With few steps a larger ${T('\\lambda')} leaves ${T('p_t')} first. <b>Step size</b> tab: the whole sweep.`,
+      `<b>Steps</b> (in each lane card): the equality holds in continuous time. With few steps a larger ${T('\\lambda')} leaves ${T('p_t')} first.`,
     ],
     hint: '',
-    panels: ['data', 'lanes'], laneDetail: 'steps', parts: ['flux', 'hist', 'err'], tabs: ['steps'], shade: false, live: true,
+    panels: ['data', 'lanes'], laneDetail: 'steps', parts: ['flux', 'hist', 'err'], tabs: ['coupling'], shade: false, live: true,
     variants: [
       { id: 'eq', label: 'Sampling  T → 0', note: '', apply: (s) => { s.lanes[0].solver = 'heun'; s.progress = 0.5; } },
       {
@@ -183,7 +182,7 @@ export const CHAPTERS = [
       `<b>Click a dot:</b> from the same start, the three PF-ODEs end at the same ${T('x_0')}.`,
     ],
     hint: '',
-    panels: ['data', 'lanes'], laneDetail: 'full', lanePaths: true, parts: ['clock', 'hist', 'err'], tabs: ['steps'], shade: true,
+    panels: ['data', 'lanes'], laneDetail: 'full', lanePaths: true, parts: ['clock', 'hist', 'err'], tabs: ['coupling'], shade: true,
     variants: [
       { id: 'noise', label: 'PF-ODE on each path', note: '', apply: (s) => { pathsSetup(s); s.lanes = [ode('VP'), ode('VE'), ode('FM')]; } },
       {
@@ -227,7 +226,7 @@ export const CHAPTERS = [
       `<b>Distance</b> below: a lane that leaves the gray noise floor and stays above it at ${T('t=0')} is off ${T('p_0')}.`,
     ],
     hint: '',
-    panels: ['break', 'lanes'], laneDetail: 'lambda', parts: ['flux', 'hist', 'err'], tabs: ['steps'], shade: false, live: true,
+    panels: ['break', 'lanes'], laneDetail: 'lambda', parts: ['flux', 'hist', 'err'], tabs: ['coupling'], shade: false, live: true,
     variants: [
       {
         id: 'break', label: 'Drop the correction',
@@ -255,7 +254,7 @@ export const CHAPTERS = [
     body: 'No scene: every value is yours to change, starting from the scene you came from. The gate counter (a dotted line in each 1D cloud, with crossing counts below it) is shown only here.',
     look: [], hint: '',
     panels: ['data', 'sched', 'dir', 'lanes', 'n', 'break'], laneDetail: 'full', lanePaths: true, parts: ['views', 'clock', 'flux', 'gate', 'hist', 'err'],
-    tabs: ['coupling', 'steps'], shade: true, variants: [],
+    tabs: ['coupling'], shade: true, variants: [],
   },
 ];
 

@@ -161,7 +161,6 @@
     <section class="card tabs" id="tabs">
       <div class="tablist" role="tablist">
         <button role="tab" data-tab="coupling">Coupling</button>
-        <button role="tab" data-tab="steps">Step size</button>
       </div>
 
       <div class="tabpanel" id="tab-coupling" role="tabpanel">
@@ -182,18 +181,6 @@
           <figure><figcaption>2 · Where that <span data-tex="x_{t_0}"></span> ends up, vs. the exact posterior <span data-tex="p(x_0\mid x_{t_0})"></span> (dashed)</figcaption><canvas class="cv cv-third" id="cv-cond"></canvas></figure>
           <figure><figcaption>3 · Joint law of <span data-tex="(x_{t_0}, x_0)"></span> over the exact one</figcaption><canvas class="cv cv-third" id="cv-joint"></canvas></figure>
         </div>
-      </div>
-
-      <div class="tabpanel" id="tab-steps" role="tabpanel" hidden>
-        <p class="tab-intro">
-          The equality of marginals is a statement about <em>continuous</em> time. Discretizing it introduces an error that
-          depends on <span data-tex="\lambda"></span>, the solver and the step size. Each lane is rerun with
-          4 to 1024 steps; the final distance to the exact target is plotted on log–log axes. Lines flatten at the
-          Monte-Carlo noise floor, where the sampler can no longer be told apart from exact sampling at this <span data-tex="N"></span>.
-        </p>
-        <div class="row-ctl"><button class="btn" id="run-steps">Run step sweep</button><span class="hint" id="steps-status"></span><span class="stale" id="steps-stale" hidden>settings changed, rerun to update</span></div>
-        <div class="legend-row" id="steps-legend"></div>
-        <canvas class="cv cv-wide" id="cv-steps"></canvas>
       </div>
     </section>
 

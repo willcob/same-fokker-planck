@@ -3,7 +3,7 @@
 import { makeMixture, prepare, marginalAt, sampleInto, mean } from './gmm.js';
 import { makeSchedule } from './schedules.js';
 import { integrate, laneSupports, NO_BREAK, alsTargetTime } from './samplers.js';
-import { tv1D, sw2D, distance, BINS_1D } from './metrics.js';
+import { tv1D, sw2D, BINS_1D } from './metrics.js';
 import { STREAM } from './rng.js';
 
 const MAX_FRAMES = 200;
@@ -157,34 +157,6 @@ export function runCoupling(job) {
     out.push({ idx, steps, cond: Float32Array.from(X), jStart, jEnd });
   }
   return { lanes: out };
-}
-
-/** Final distance to p_end for a single configuration (no recording). */
-function finalDistance(mix, sched, lane, brk, dir, N, seed, steps, tStart) {
-  const { tA, tB } = span(sched, dir, tStart);
-  const X = initialCloud(mix, sched, dir, brk, N, seed, tA);
-  integrate(X, N, { mix, sched, lane, brk, dir, t0: tA, t1: tB, steps, seed, stream: STREAM.STEP });
-  return distance(X, N, marginalAt(mix, sched, tB));
-}
-
-/** Final distance vs number of steps, for each lane configuration (each on its own noise path). */
-export function runStepSweep(job, progress) {
-  const { mix, sched, brk, dir } = setup(job);
-  const { N, seed, stepsList } = job;
-  const lanes = job.lanes.filter(({ lane }) => laneSupports(lane, dir));
-  const total = lanes.length * stepsList.length;
-  let done = 0, floor = 0;
-  const rows = lanes.map(({ idx, lane, schedule, tStart }) => {
-    const sc = schedule ? makeSchedule(schedule) : sched;
-    const values = stepsList.map((steps) => {
-      const r = finalDistance(mix, sc, { ...lane, steps }, brk, dir, N, seed, steps, tStart);
-      floor = r.floor;
-      progress && progress(++done / total);
-      return r.value;
-    });
-    return { idx, values };
-  });
-  return { stepsList, rows, floor };
 }
 
 /** Exact marginal helper used by tests. */
